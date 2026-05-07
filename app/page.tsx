@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -11,7 +11,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false); // لإضافة حالة تحميل بسيطة
   const router = useRouter();
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
 
@@ -58,7 +58,7 @@ export default function Home() {
           نظام التنبؤ المبكر بالتعثر الدراسي
         </h1>
 
-        <p className="text-gray-600 text-center mb-6 text-black">
+        <p className="text-gray-600 text-center mb-6">
           سجل الدخول للوصول إلى حسابك
         </p>
 
@@ -70,6 +70,7 @@ export default function Home() {
             <input
               type="email"
               placeholder="أدخل البريد الإلكتروني"
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-4 py-3 text-black"
               required
@@ -83,6 +84,7 @@ export default function Home() {
             <input
               type="password"
               placeholder="أدخل كلمة المرور"
+              value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-4 py-3 text-black"
               required
