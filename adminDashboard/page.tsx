@@ -31,11 +31,11 @@ export default function AdminDashboard() {
   const [studentGrades, setStudentGrades] = useState<Grade[]>([]);
   const router = useRouter();
 
-  const [newStudent, setNewStudent] = useState({
+  const [newStudent, setNewStudent] = useState<{ full_name: string; email: string; password: string; gpa: string; attendance_percentage: string }>({
     full_name: "", email: "", password: "", gpa: "", attendance_percentage: ""
   });
 
-  const [newGrade, setNewGrade] = useState({ subject: "", grade: "" });
+  const [newGrade, setNewGrade] = useState<{ subject: string; grade: string }>({ subject: "", grade: "" });
 
   useEffect(() => {
     const init = async () => {
@@ -49,7 +49,7 @@ export default function AdminDashboard() {
   }, [router]);
 
   const fetchStudents = async () => {
-    const { data } = await supabase.from("profiles").select("*").eq("role", "student").order("created_at", { ascending: false });
+    const { data } = (await supabase.from("profiles").select("*").eq("role", "student").order("created_at", { ascending: false }) as unknown) as { data: Student[] | null };
     if (data) setStudents(data);
     setLoading(false);
   };
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
   // وظائف إدارة الدرجات (جدول grades)
   const openGrades = async (student: Student) => {
     setSelectedStudent(student);
-    const { data } = await supabase.from("grades").select("*").eq("student_id", student.id);
+    const { data } = (await supabase.from("grades").select("*").eq("student_id", student.id) as unknown) as { data: Grade[] | null };
     setStudentGrades(data || []);
     setShowGradesModal(true);
   };
