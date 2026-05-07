@@ -3,21 +3,39 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useRouter } from "next/navigation";
+import { FormEvent } from "react";
+
+interface Student {
+  id: string;
+  full_name: string;
+  email: string;
+  gpa: number;
+  attendance_percentage: number;
+  role: string;
+  created_at: string;
+}
+
+interface Grade {
+  id: string;
+  student_id: string;
+  subject: string;
+  grade: number;
+}
 
 export default function AdminDashboard() {
-  const [students, setStudents] = useState([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showGradesModal, setShowGradesModal] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [studentGrades, setStudentGrades] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [studentGrades, setStudentGrades] = useState<Grade[]>([]);
   const router = useRouter();
 
-  const [newStudent, setNewStudent] = useState({
+  const [newStudent, setNewStudent] = useState<{ full_name: string; email: string; password: string; gpa: string; attendance_percentage: string }>({
     full_name: "", email: "", password: "", gpa: "", attendance_percentage: ""
   });
 
-  const [newGrade, setNewGrade] = useState({ subject: "", grade: "" });
+  const [newGrade, setNewGrade] = useState<{ subject: string; grade: string }>({ subject: "", grade: "" });
 
   useEffect(() => {
     const init = async () => {
@@ -31,19 +49,19 @@ export default function AdminDashboard() {
   }, [router]);
 
   const fetchStudents = async () => {
-    const { data } = await supabase.from("profiles").select("*").eq("role", "student").order("created_at", { ascending: false });
+    const { data } = (await supabase.from("profiles").select("*").eq("role", "student").order("created_at", { ascending: false }) as unknown) as { data: Student[] | null };
     if (data) setStudents(data);
     setLoading(false);
   };
 
-  const handleAddStudent = async (e) => {
+  const handleAddStudent = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: newStudent.email,
       password: newStudent.password,
     });
 
-    if (authError) return alert(authError.message);
+    if (authError || !authData.user) return alert(authError?.message || "خطأ في التسجيل");
 
     const { error: profileError } = await supabase.from("profiles").insert([{
       id: authData.user.id,
@@ -61,14 +79,16 @@ export default function AdminDashboard() {
   };
 
   // وظائف إدارة الدرجات (جدول grades)
-  const openGrades = async (student) => {
+  const openGrades = async (student: Student) => {
     setSelectedStudent(student);
-    const { data } = await supabase.from("grades").select("*").eq("student_id", student.id);
+    const { data } = (await supabase.from("grades").select("*").eq("student_id", student.id) as unknown) as { data: Grade[] | null };
     setStudentGrades(data || []);
     setShowGradesModal(true);
   };
 
   const addGrade = async () => {
+    if (!selectedStudent) return alert("لم يتم اختيار الطالب");
+    
     const { error } = await supabase.from("grades").insert([{
       student_id: selectedStudent.id,
       subject: newGrade.subject,
@@ -90,12 +110,12 @@ export default function AdminDashboard() {
             <h1 className="text-3xl font-bold text-[#1A202C]">لوحة التحكم</h1>
             <p className="text-gray-500">إدارة الطلاب والدرجات الأكاديمية</p>
           </div>
-          <button onClick={() => setShowModal(true)} className="!bg-[#E0F2FE] text-black px-5 py-2.5 rounded-xl shadow-sm hover:!bg-[#BAE6FD] transition-all font-bold text-sm border border-[#BAE6FD]">
+          <button onClick={() => setShowModal(true)} className="bg-[#E0F2FE]! text-black px-5 py-2.5 rounded-xl shadow-sm hover:bg-[#BAE6FD]! transition-all font-bold text-sm border border-[#BAE6FD]">
             + إضافة طالب جديد
           </button>
         </header>
 
-        <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-4xl shadow-sm border border-gray-100 overflow-hidden">
           <table className="w-full text-right capitalize">
             <thead className="bg-[#F8F9FA]">
               <tr>
@@ -131,9 +151,9 @@ export default function AdminDashboard() {
             
             <div className="flex gap-2 mb-6">
               <input type="text" placeholder="المادة" className="flex-1 border-gray-100 border p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500" 
-                     value={newGrade.subject} onChange={(e) => setNewGrade({...newGrade, subject: e.target.value})} />
+                      value={newGrade.subject} onChange={(e) => setNewGrade({...newGrade, subject: e.target.value})} />
               <input type="number" placeholder="الدرجة" className="w-24 border-gray-100 border p-3 rounded-xl outline-none" 
-                     value={newGrade.grade} onChange={(e) => setNewGrade({...newGrade, grade: e.target.value})} />
+                      value={newGrade.grade} onChange={(e) => setNewGrade({...newGrade, grade: e.target.value})} />
               <button onClick={addGrade}  className="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-bold">إضافة</button>
             </div>
 
@@ -157,16 +177,16 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-bold mb-6 text-[#1A202C]">بيانات الحساب الجديد</h2>
             <form onSubmit={handleAddStudent} className="space-y-4">
               <input type="text" placeholder="الاسم الكامل" required className="w-full border-gray-100 border p-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500" 
-                     onChange={(e) => setNewStudent({...newStudent, full_name: e.target.value})} />
+                      onChange={(e) => setNewStudent({...newStudent, full_name: e.target.value})} />
               <input type="email" placeholder="البريد الإلكتروني" required className="w-full border-gray-100 border p-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500" 
-                     onChange={(e) => setNewStudent({...newStudent, email: e.target.value})} />
+                  onChange={(e) => setNewStudent({...newStudent, email: e.target.value})} />
               <input type="password" placeholder="كلمة المرور" required className="w-full border-gray-100 border p-4 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500" 
-                     onChange={(e) => setNewStudent({...newStudent, password: e.target.value})} />
+                      onChange={(e) => setNewStudent({...newStudent, password: e.target.value})} />
               <div className="grid grid-cols-2 gap-4">
                 <input type="number" step="0.01" placeholder="GPA" className="border-gray-100 border p-4 rounded-2xl outline-none" 
-                       onChange={(e) => setNewStudent({...newStudent, gpa: e.target.value})} />
+                        onChange={(e) => setNewStudent({...newStudent, gpa: e.target.value})} />
                 <input type="number" placeholder="الحضور %" className="border-gray-100 border p-4 rounded-2xl outline-none" 
-                       onChange={(e) => setNewStudent({...newStudent, attendance_percentage: e.target.value})} />
+                        onChange={(e) => setNewStudent({...newStudent, attendance_percentage: e.target.value})} />
               </div>
 <div className="flex gap-6 pt-6 w-full"> 
   {/* زرار التأكيد - كبرنا الـ gap لـ 6 عشان ميبقوش لازقين */}
